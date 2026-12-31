@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Peshawari Abaseen | 3D Food Menu</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #e63946;
+            --secondary: #2a9d8f;
+            --dark: #111111;
+            --card-bg: rgba(255, 255, 255, 0.08);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+        body { background: #0f0f0f; color: white; overflow-x: hidden; perspective: 1200px; }
+
+        .bg-3d {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1;
+            background: radial-gradient(circle at 20% 30%, rgba(230,57,70,0.25), transparent 40%),
+                        radial-gradient(circle at 80% 70%, rgba(42,157,143,0.25), transparent 40%),
+                        #0a0a0a;
+            animation: bgShift 12s ease-in-out infinite alternate;
+        }
+        @keyframes bgShift {
+            0% { transform: scale(1) rotate(0deg); }
+            100% { transform: scale(1.1) rotate(2deg); }
+        }
+
+        header {
+            background: rgba(17, 17, 17, 0.85);
+            backdrop-filter: blur(15px);
+            padding: 1rem 5%;
+            position: sticky; top: 0; z-index: 1000;
+            display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+        .logo { font-size: 1.6rem; font-weight: 800; letter-spacing: 1px; cursor: pointer; user-select: none; }
+        .logo .red { color: var(--primary); }
+        .logo .green { color: var(--secondary); }
+        .halal { font-size: 0.75rem; background: white; color: black; padding: 3px 8px; border-radius: 5px; margin-left: 5px; vertical-align: middle; }
+        .contact-info { display: flex; gap: 15px; align-items: center; font-size: 0.9rem; }
+        .contact-info a { color: white; text-decoration: none; background: var(--primary); padding: 8px 18px; border-radius: 30px; font-weight: 600; transition: 0.3s; box-shadow: 0 5px 15px rgba(230,57,70,0.4); }
+        .contact-info a:hover { transform: translateY(-3px); box-shadow: 0 8px 25px rgba(230,57,70,0.6); }
+
+        .hero {
+            text-align: center; padding: 100px 20px 60px;
+            background: linear-gradient(180deg, rgba(0,0,0,0.6), transparent),
+                        url('https://images.unsplash.com/photo-1585937421612-70a008356fbe?auto=format&fit=crop&w=1600&q=80') center/cover;
+            background-attachment: fixed;
+            border-bottom: 3px solid var(--primary);
+        }
+        .hero h1 { font-size: 3.2rem; font-weight: 800; margin-bottom: 15px; text-shadow: 0 10px 30px rgba(0,0,0,0.8); animation: floatText 3s ease-in-out infinite alternate; }
+        @keyframes floatText { from { transform: translateY(0); } to { transform: translateY(-10px); } }
+        .hero h1 span { color: var(--secondary); }
+        .hero p { font-size: 1.2rem; opacity: 0.9; margin-bottom: 25px; }
+        .hours-badge { display: inline-block; background: rgba(230,57,70,0.9); padding: 12px 25px; border-radius: 30px; font-weight: 600; box-shadow: 0 10px 25px rgba(230,57,70,0.5); transform: translateZ(30px); }
+
+        .controls {
+            padding: 25px 5%; background: rgba(255,255,255,0.03);
+            backdrop-filter: blur(10px);
+            display: flex; flex-wrap: wrap; gap: 15px;
+            justify-content: center; align-items: center;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        .search-box { padding: 12px 22px; border-radius: 30px; border: 1px solid rgba(255,255,255,0.2); background: rgba(0,0,0,0.5); color: white; width: 300px; outline: none; transition: 0.3s; font-size: 1rem; }
+        .search-box:focus { border-color: var(--primary); box-shadow: 0 0 20px rgba(230,57,70,0.4); }
+        .filter-btns { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+        .filter-btn { padding: 10px 20px; border: none; border-radius: 30px; cursor: pointer; background: rgba(255,255,255,0.1); color: white; font-weight: 600; transition: 0.3s; backdrop-filter: blur(5px); }
+        .filter-btn:hover, .filter-btn.active { background: var(--primary); box-shadow: 0 5px 20px rgba(230,57,70,0.5); transform: translateY(-3px); }
+
+        .menu-container { padding: 40px 5%; max-width: 1300px; margin: auto; }
+        .category-title { font-size: 2rem; margin: 40px 0 20px; padding-bottom: 10px; border-bottom: 2px solid var(--secondary); text-shadow: 0 5px 15px rgba(0,0,0,0.5); display: flex; align-items: center; gap: 10px; }
+        .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 25px; perspective: 1200px; }
+        .menu-card { background: var(--card-bg); border: 1px solid rgba(255,255,255,0.1); border-radius: 20px; overflow: hidden; display: flex; flex-direction: column; transition: transform 0.3s ease, box-shadow 0.3s ease; transform-style: preserve-3d; position: relative; backdrop-filter: blur(10px); box-shadow: 0 15px 35px rgba(0,0,0,0.5); }
+        .menu-card:hover { transform: translateY(-10px) rotateX(5deg) rotateY(-5deg) scale(1.02); box-shadow: 0 25px 50px rgba(230,57,70,0.3); border-color: var(--primary); }
+        .card-img { width: 100%; height: 180px; object-fit: cover; transition: transform 0.5s; transform: translateZ(20px); }
+        .menu-card:hover .card-img { transform: scale(1.1); }
+        .card-content { padding: 18px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
+        .item-info h4 { font-size: 1.15rem; margin-bottom: 6px; color: white; }
+        .item-info p { font-size: 0.85rem; color: #aaa; margin-bottom: 10px; }
+        .item-price { font-size: 1.3rem; font-weight: 800; color: var(--secondary); text-shadow: 0 2px 10px rgba(42,157,143,0.5); margin-top: auto; }
+        .badge { display: inline-block; background: var(--primary); color: white; font-size: 0.7rem; padding: 3px 9px; border-radius: 10px; margin-bottom: 8px; font-weight: 600; }
+
+        .floating-spice { position: fixed; font-size: 2rem; opacity: 0.08; z-index: -1; animation: floatSpice 15s linear infinite; }
+        @keyframes floatSpice { 0% { transform: translateY(0) rotate(0deg); } 100% { transform: translateY(-100vh) rotate(360deg); } }
+
+        footer { background: rgba(0,0,0,0.9); border-top: 1px solid rgba(255,255,255,0.1); text-align: center; padding: 50px 20px; margin-top: 60px; }
+        footer h3 { color: var(--secondary); font-size: 1.8rem; margin-bottom: 10px; }
+        footer p { color: #aaa; margin-bottom: 8px; }
+        .whatsapp-btn { display: inline-block; margin-top: 20px; background: #25D366; color: white; padding: 14px 30px; border-radius: 30px; text-decoration: none; font-weight: 700; box-shadow: 0 10px 25px rgba(37,211,102,0.4); transition: 0.3s; }
+        .whatsapp-btn:hover { transform: translateY(-5px) scale(1.05); box-shadow: 0 15px 35px rgba(37,211,102,0.6); }
+        .designer-credit { font-size: 0.75rem; color: #555; margin-top: 20px; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 15px; }
+
+        /* ===== ADMIN PANEL MODAL ===== */
+        .admin-modal {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85); backdrop-filter: blur(10px);
+            z-index: 2000; justify-content: center; align-items: center; padding: 20px;
+        }
+        .admin-modal.active { display: flex; }
+        .admin-box {
+            background: #1a1a1a; border: 1px solid rgba(255,255,255,0.1); border-radius: 20px;
+            width: 100%; max-width: 900px; max-height: 90vh; overflow-y: auto; padding: 30px;
+            box-shadow: 0 25px 60px rgba(230,57,70,0.3);
+            animation: popIn 0.3s ease;
+        }
+        @keyframes popIn { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        .admin-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .admin-header h2 { color: var(--primary); font-size: 1.5rem; }
+        .close-admin { background: var(--primary); color: white; border: none; padding: 8px 16px; border-radius: 30px; cursor: pointer; font-weight: 600; }
+        .close-admin:hover { background: #c1121f; }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin-bottom: 25px; }
+        .stat-card { background: rgba(255,255,255,0.05); padding: 20px; border-radius: 15px; text-align: center; border: 1px solid rgba(255,255,255,0.08); }
+        .stat-card h3 { font-size: 2rem; color: var(--secondary); margin-bottom: 5px; }
+        .stat-card p { font-size: 0.85rem; color: #aaa; }
+
+        .admin-section { margin-bottom: 25px; }
+        .admin-section h3 { color: white; margin-bottom: 12px; font-size: 1.1rem; border-left: 4px solid var(--secondary); padding-left: 10px; }
+        .data-list { list-style: none; }
+        .data-list li { background: rgba(255,255,255,0.04); padding: 10px 15px; border-radius: 10px; margin-bottom: 6px; display: flex; justify-content: space-between; font-size: 0.9rem; }
+        .data-list li span { color: var(--secondary); font-weight: 600; }
+        .log-list li { font-size: 0.8rem; color: #bbb; }
+        .reset-btn { background: #dc3545; color: white; border: none; padding: 10px 20px; border-radius: 30px; cursor: pointer; font-weight: 600; margin-top: 10px; }
+        .reset-btn:hover { background: #a71d2a; }
+
+        @media (max-width: 768px) {
+            header { flex-direction: column; gap: 10px; text-align: center; }
+            .hero h1 { font-size: 2.2rem; }
+            .contact-info { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="bg-3d"></div>
+    <div class="floating-spice" style="left: 10%; animation-delay: 0s;">🌶️</div>
+    <div class="floating-spice" style="left: 30%; animation-delay: 4s;">🧄</div>
+    <div class="floating-spice" style="left: 50%; animation-delay: 8s;">🍛</div>
+    <div class="floating-spice" style="left: 70%; animation-delay: 2s;">🥘</div>
+    <div class="floating-spice" style="left: 90%; animation-delay: 6s;">🫓</div>
+
+    <header>
+        <div class="logo" id="secretLogo">
+            <span class="red">Peshawari</span> <span class="green">ABASEEN</span>
+            <span class="halal">حلال</span>
+        </div>
+        <div class="contact-info">
+            <span>📞 0113 235 9222</span>
+            <a href="tel:01132359222" id="callBtn">Call Now</a>
+        </div>
+    </header>
+
+    <div class="hero">
+        <h1>NAAN, ROTI, CURRIES,<br><span>BURGERS & STARTERS</span></h1>
+        <p>Authentic Peshawari Taste in Leeds</p>
+        <div class="hours-badge">🕒 OPEN 7 DAYS: 12pm till 10pm</div>
+    </div>
+
+    <div class="controls">
+        <input type="text" id="searchInput" class="search-box" placeholder="Search for dish..." onkeyup="filterMenu(event)">
+        <div class="filter-btns">
+            <button class="filter-btn active" onclick="filterCategory('all', this)">All</button>
+            <button class="filter-btn" onclick="filterCategory('burgers', this)">Burgers & Wraps</button>
+            <button class="filter-btn" onclick="filterCategory('kebab', this)">Kebab & Tikka</button>
+            <button class="filter-btn" onclick="filterCategory('curries', this)">Curries</button>
+            <button class="filter-btn" onclick="filterCategory('biryani', this)">Biryani & Rice</button>
+            <button class="filter-btn" onclick="filterCategory('breads', this)">Breads & Sides</button>
+        </div>
+    </div>
+
+    <div class="menu-container" id="menuContainer">
+        <div class="menu-section" data-category="burgers">
+            <h2 class="category-title">🍔 Burgers, Wraps & Paninis</h2>
+            <div class="menu-grid">
+                <div class="menu-card"><img class="card-img" src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=600&q=80" alt="Beef Burger"><div class="card-content"><div class="item-info"><span class="badge">1/4 lb</span><h4>Beef / Cheese / Chicken Burger</h4><p>Freshly grilled patty with cheese & sauce</p></div><div class="item-price">£4.00</div></div></div>
+                <div class="menu-card"><img class="card-img" src="https://images.unsplash.com/photo-1571091718767-18b5b1457add?auto=format&fit=crop&w=600&q=80" alt="Chicken Burger"><div class="card-content"><div class="item-info"><span class="badge">1/2 lb</span><h4>Classic Chicken / Masala Fish Burger</h4><p>Crispy fillet with desi spices</p></div><div class="item-price">£5.50</div></div></div>
+                <div class="menu-card"><img class="card-img" src="https://images.unsplash.com/photo-1552332386-f8dd00dc2f85?auto=format&fit=crop&w=600&q=80" alt="Wrap"><div class="card-content"><div class="item-info"><span class="badge">Meal</span><h4>Chicken / Fish / Donner Wrap</h4><p>Served with chips & drink</p></div><div class="item-price">£4.00</div></div></div>
+                <div class="menu-card"><img class="card-img" src="https://images.unsplash.com/photo-1528735602780-2552fd46c7af?auto=format&fit=crop&w=600&q=80" alt="Panini"><div class="card-content"><div class="item-info"><span class="badge">Meal</span><h4>Panini Meals</h4><p>Chicken Tikka, Seekh, Fish, Donner, Keema</p></div><div class="item-price">£4.50</div></div></div>
+                <div class="menu-card"><img class="card-img" src="https://images.unsplash.com/photo-1562967914-608f82629710?auto=format&fit=crop&w=600&q=80" alt="Kids Meal"><div class="card-content"><div class="item-info"><span class="badge">Kids</span><h4>Kids Meals</h4><p>Nuggets / Fish Finger / Popcorn & Chips</p></div><div class="item-price">£4.00</div></div></div>
+            </div>
+        </div>
+
+        <div class="menu-section" data-category="kebab">
+            <h2 class="category-title">🍢 Kebab, Tikka & Starters</h2>
+            <div class="menu-grid">
+                <div class="menu-card"><img class="card-img" src="https://images.unsplash.com/photo-1603360946369-dc9bb6258143?auto=format&fit=crop&w=600&q=80" alt="Mix Kebab"><div class="card-content"><div class="item-info"><span class="badge">Special</span><h4>Mix Kebab Naan</h4><p>Chicken + Seekh Kebab</p></div><div class="item-price">£5.50</div></div></div>
+                <div class="menu-card"><img class="card-img" src="https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=600&q=80" alt="Special Kebab"><div class="card-content"><div class="item-info"><span class="badge">Special</span><h4>Special Kebab Naan</h4><p>Chicken + Donner + Fish + Seekh</p></div><div class="item-price">£6.50</div></div></div>
+                <div class="menu-card"><img class="card-img" src="https://images.unsplash.com/photo-1599487488170-d11ec9c172f0?auto=format&fit=crop&w=600&q=80" alt="Tikka"><div class="card-content"><div class="item-info"><h4>Chicken Tikka (6 Pcs)</h4><p>Charcoal grilled</p></div><div class="item-price">£4.00</div></div></div>
+                <div class="menu-card"><img class="card-img" src="https://images.unsplash.com/photo-1567188040759-fb8a883dc6d8?auto=format&fit=crop&w=600&q=80" alt="Seekh Kebab"><div class="card-content"><div class="item-info"><h4>Seekh Kebab 2 Pcs / Naan / Chips</h4></div><div class="item-price">£3.00 - £4.50</div></div></div>
+                <div class="menu-card"><img class="card-img" src="https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=600&q=80" alt="Samosa"><div class="card-content"><div class="item-info"><h4>Meat Samosa (1pc) / Veg Pakora</h4></div><div class="item-price">£1.00 - £1.50</div></div></div>
+                <div class="menu-card"><img class="card-img" src="https://images.unsplash.com/photo-1631515243349-e0cb75fb8d3a?auto=format&fit=crop&w=600&q=80" alt="Chaat"><div class="card-content"><div class="item-info"><h4>Samosa Chaat / Sweet Rice / Halwa</h4></div><div class="item-price">£2.50 - £3.00</div></div></div>
+            </div>
+        </div>
+
+        <div class="menu-section" data-category="curries">
+            <h2 class="category-title">🍛 Authentic Curries (Medium / Large)</h2>
+            <div class="menu-grid">
+                <div class="menu-card"><img class="card-img" src="https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?auto=format&fit=crop&w=600&q=80" alt="Chicken Karahi"><div class="card-content"><div class="item-info"><span class="badge">Desi</span><h4>Chicken Curries</h4><p>Masala, Karahi, Palak, Chana, Daal, Achari</p></div><div class="item-price">£5.50 - £8.50</div></div></div>
+                <div class="menu-card"><img class="card-img" src="https://images.unsplash.com/photo-1545247181-516773cae754?auto=format&fit=crop&w=600&q=80" alt="Meat Curry"><div class="card-content"><div class="item-info"><span class="badge">Desi</span><h4>Meat Curries</h4><p>Masala, Karahi, Daal Gosht, Bhindi, Palak, Achari</p></div><div class="item-price">£6.00 - £9.00</div></div></div>
+                <div class="menu-card"><img class="card-img" src="https://images.unsplash.com/photo-1585032226651-759b368d7246?auto=format&fit=crop&w=600&q=80" alt="Keema"><div class="card-content"><div class="item-info"><h4>Keema Curries</h4><p>Desi Style, Peas, Aloo, Daal, Palak, Bhindi</p></div><div class="item-price">£5.50 - £8.50</div></div></div>
+                <div class="menu-card"><img class="card-img" src="https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=600&q=80" alt="Daal"><div class="card-content"><div class="item-info"><h4>Daal Curries</h4><p>Chana, Mash, Lobia, Chana Masala, Mix Daal</p></div><div class="item-price">£5.00 - £7.50</div></div></div>
+                <div class="menu-card"><img class="card-img" src="https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=600&q=80" alt="Tikka Masala"><div class="card-content"><div class="item-info"><h4>Tikka Curries</h4><p>Chicken Tikka Masala, Karahi, Palak, Bhindi, Daal</p></div><div class="item-price">£6.00 - £9.00</div></div></div>
+                <div class="menu-card"><img class="card-img" src="https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=600&q=80" alt="Veg Curry"><div class="card-content"><div class="item-info"><h4>Vegetable Curries</h4><p>Aloo Palak, Mix Veg, Aloo Matar, Dall Palak, Aloo Bhindi</p></div><div class="item-price">£5.00 - £7.50</div></div></div>
+            </div>
+        </div>
+
+        <div class="menu-section" data-category="biryani">
+            <h2 class="category-title">🍚 Biryani & Rice</h2>
+            <div class="menu-grid">
+                <div class="menu-card"><img class="card-img" src="https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=600&q=80" alt="Chicken Biryani"><div class="card-content"><div class="item-info"><h4>Chicken Biryani</h4></div><div class="item-price">£4.00 - £5.00</div></div></div>
+                <div class="menu-card"><img class="card-img" src="https://images.unsplash.com/photo-1633945274405-b6c8069047b0?auto=format&fit=crop&w=600&q=80" alt="Meat Biryani"><div class="card-content"><div class="item-info"><h4>Meat Biryani</h4></div><div class="item-price">£5.00 - £7.50</div></div></div>
+                <div class="menu-card"><img class="card-img" src="https://images.unsplash.com/photo-1596797038530-2c107229654b?auto=format&fit=crop&w=600&q=80" alt="Keema Rice"><div class="card-content"><div class="item-info"><h4>Keema Rice</h4></div><div class="item-price">£4.00 - £5.00</div></div></div>
+                <div class="menu-card"><img class="card-img" src="https://images.unsplash.com/photo-1642821373181-696a54913e93?auto=format&fit=crop&w=600&q=80" alt="Tikka Biryani"><div class="card-content"><div class="item-info"><h4>Chicken Tikka Biryani</h4></div><div class="item-price">£5.00 - £6.00</div></div></div>
+            </div>
+        </div>
+
+        <div class="menu-section" data-category="breads">
+            <h2 class="category-title">🥖 Breads, Chips & Parathas</h2>
+            <div class="menu-grid">
+                <div class="menu-card"><img class="card-img" src="https://images.unsplash.com/photo-1601050690117-94f5f6fa8bd7?auto=format&fit=crop&w=600&q=80" alt="Naan"><div class="card-content"><div class="item-info"><h4>3x Roties / 2x Naan / Garlic Naan</h4></div><div class="item-price">£1.00</div></div></div>
+                <div class="menu-card"><img class="card-img" src="https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=600&q=80" alt="Paratha"><div class="card-content"><div class="item-info"><h4>Plain / Aloo / Keema Paratha</h4></div><div class="item-price">£1.50 - £2.50</div></div></div>
+                <div class="menu-card"><img class="card-img" src="https://images.unsplash.com/photo-1576107232684-1279f390859f?auto=format&fit=crop&w=600&q=80" alt="Chips"><div class="card-content"><div class="item-info"><h4>Small / Medium / Large Chips</h4></div><div class="item-price">£1.50 - £2.50</div></div></div>
+                <div class="menu-card"><img class="card-img" src="https://images.unsplash.com/photo-1573080496219-bb080dd4f877?auto=format&fit=crop&w=600&q=80" alt="Cheesy Chips"><div class="card-content"><div class="item-info"><h4>Cheesy Chips / Keema Cheesy Chips</h4></div><div class="item-price">£2.50 - £5.00</div></div></div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <h3>Peshawari Abaseen</h3>
+        <p>Naan, Roti, Curries, Burgers & Starters</p>
+        <p>📞 0113 235 9222</p>
+        <p>🕒 Open 7 Days: 12pm till 10pm</p>
+        <p>📍 Leeds, UK (0113 area code)</p>
+        <a href="https://wa.me/441132359222" class="whatsapp-btn" target="_blank" id="waBtn">Order on WhatsApp</a>
+        <div class="designer-credit">
+            Menu Design: WWW.LEEDSCITYSIGNS.UK | Tel: 7958 37 22 23
+        </div>
+    </footer>
+
+    <!-- ADMIN PANEL MODAL -->
+    <div class="admin-modal" id="adminModal">
+        <div class="admin-box">
+            <div class="admin-header">
+                <h2>📊 Analytics Admin Panel</h2>
+                <button class="close-admin" onclick="closeAdmin()">✕ Close</button>
+            </div>
+            <div class="stats-grid">
+                <div class="stat-card"><h3 id="totalViews">0</h3><p>Total Page Views</p></div>
+                <div class="stat-card"><h3 id="totalClicks">0</h3><p>Total Interactions</p></div>
+                <div class="stat-card"><h3 id="callClicks">0</h3><p>Call Button Clicks</p></div>
+                <div class="stat-card"><h3 id="waClicks">0</h3><p>WhatsApp Clicks</p></div>
+            </div>
+            <div class="admin-section">
+                <h3>🔍 Most Searched Dishes</h3>
+                <ul class="data-list" id="searchList"></ul>
+            </div>
+            <div class="admin-section">
+                <h3>📂 Category Views / Clicks</h3>
+                <ul class="data-list" id="categoryList"></ul>
+            </div>
+            <div class="admin-section">
+                <h3>🕒 Live Activity Log</h3>
+                <ul class="data-list log-list" id="logList"></ul>
+            </div>
+            <button class="reset-btn" onclick="resetAnalytics()">🗑️ Reset All Data</button>
+        </div>
+    </div>
+
+    <script>
+        // ===== ANALYTICS DATA STRUCTURE =====
+        let analytics = JSON.parse(localStorage.getItem('abaseen_analytics')) || {
+            pageViews: 0,
+            totalClicks: 0,
+            callClicks: 0,
+            waClicks: 0,
+            searches: {},
+            categories: {},
+            logs: []
+        };
+
+        function saveAnalytics() {
+            localStorage.setItem('abaseen_analytics', JSON.stringify(analytics));
+        }
+
+        function addLog(message) {
+            const time = new Date().toLocaleTimeString();
+            analytics.logs.unshift(`[${time}] ${message}`);
+            if (analytics.logs.length > 30) analytics.logs.pop();
+            saveAnalytics();
+        }
+
+        // Page view on load
+        window.addEventListener('load', () => {
+            analytics.pageViews++;
+            addLog('Page viewed');
+            saveAnalytics();
+        });
+
+        // Call button click
+        document.getElementById('callBtn').addEventListener('click', () => {
+            analytics.callClicks++;
+            analytics.totalClicks++;
+            addLog('Call button clicked');
+            saveAnalytics();
+        });
+
+        // WhatsApp button click
+        document.getElementById('waBtn').addEventListener('click', () => {
+            analytics.waClicks++;
+            analytics.totalClicks++;
+            addLog('WhatsApp button clicked');
+            saveAnalytics();
+        });
+
+        // Category filter tracking
+        function filterCategory(category, btn) {
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            document.querySelectorAll('.menu-section').forEach(sec => {
+                sec.style.display = (category === 'all' || sec.dataset.category === category) ? 'block' : 'none';
+            });
+            if (category !== 'all') {
+                analytics.categories[category] = (analytics.categories[category] || 0) + 1;
+                analytics.totalClicks++;
+                addLog(`Category viewed: ${category}`);
+                saveAnalytics();
+            }
+        }
+
+        // Search tracking
+        function filterMenu(event) {
+            const input = document.getElementById('searchInput').value.toLowerCase();
+            document.querySelectorAll('.menu-card').forEach(card => {
+                card.style.display = card.innerText.toLowerCase().includes(input) ? 'flex' : 'none';
+            });
+            if (event.key === 'Enter' && input.trim() !== '') {
+                analytics.searches[input] = (analytics.searches[input] || 0) + 1;
+                analytics.totalClicks++;
+                addLog(`Searched: "${input}"`);
+                saveAnalytics();
+            }
+        }
+
+        // ===== HIDDEN ADMIN TRIGGER (5 clicks on logo) =====
+        let logoClickCount = 0;
+        let logoClickTimer = null;
+        const secretLogo = document.getElementById('secretLogo');
+        const ADMIN_PASSWORD = 'abaseen2024';
+
+        secretLogo.addEventListener('click', () => {
+            logoClickCount++;
+            clearTimeout(logoClickTimer);
+            logoClickTimer = setTimeout(() => { logoClickCount = 0; }, 1500);
+            if (logoClickCount === 5) {
+                logoClickCount = 0;
+                const pass = prompt('🔐 Enter Admin Password:');
+                if (pass === ADMIN_PASSWORD) {
+                    openAdmin();
+                } else if (pass !== null) {
+                    alert('❌ Wrong Password!');
+                }
+            }
+        });
+
+        function openAdmin() {
+            renderAdmin();
+            document.getElementById('adminModal').classList.add('active');
+        }
+        function closeAdmin() {
+            document.getElementById('adminModal').classList.remove('active');
+        }
+
+        function renderAdmin() {
+            document.getElementById('totalViews').innerText = analytics.pageViews;
+            document.getElementById('totalClicks').innerText = analytics.totalClicks;
+            document.getElementById('callClicks').innerText = analytics.callClicks;
+            document.getElementById('waClicks').innerText = analytics.waClicks;
+
+            // Searches
+            const searchList = document.getElementById('searchList');
+            searchList.innerHTML = '';
+            const searchEntries = Object.entries(analytics.searches).sort((a,b) => b[1]-a[1]);
+            if (searchEntries.length === 0) searchList.innerHTML = '<li>No searches yet</li>';
+            searchEntries.forEach(([term, count]) => {
+                searchList.innerHTML += `<li>${term} <span>${count} times</span></li>`;
+            });
+
+            // Categories
+            const categoryList = document.getElementById('categoryList');
+            categoryList.innerHTML = '';
+            const catEntries = Object.entries(analytics.categories).sort((a,b) => b[1]-a[1]);
+            if (catEntries.length === 0) categoryList.innerHTML = '<li>No category views yet</li>';
+            catEntries.forEach(([cat, count]) => {
+                categoryList.innerHTML += `<li>${cat} <span>${count} views</span></li>`;
+            });
+
+            // Logs
+            const logList = document.getElementById('logList');
+            logList.innerHTML = '';
+            if (analytics.logs.length === 0) logList.innerHTML = '<li>No activity yet</li>';
+            analytics.logs.forEach(log => {
+                logList.innerHTML += `<li>${log}</li>`;
+            });
+        }
+
+        function resetAnalytics() {
+            if (confirm('Kya aap waqai saara analytics data reset karna chahte hain?')) {
+                analytics = { pageViews: 0, totalClicks: 0, callClicks: 0, waClicks: 0, searches: {}, categories: {}, logs: [] };
+                saveAnalytics();
+                renderAdmin();
+            }
+        }
+
+        // 3D Tilt Effect
+        document.querySelectorAll('.menu-card').forEach(card => {
+            card.addEventListener('mousemove', e => {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                const rotateX = ((y - rect.height / 2) / (rect.height / 2)) * -10;
+                const rotateY = ((x - rect.width / 2) / (rect.width / 2)) * 10;
+                card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(1.03)`;
+            });
+            card.addEventListener('mouseleave', () => {
+                card.style.transform = 'perspective(1000px) rotateX(0) rotateY(0) scale(1)';
+            });
+        });
+    </script>
+</body>
+</html>
